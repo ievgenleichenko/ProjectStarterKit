@@ -1,0 +1,4 @@
+interface:
+  display_name: "Unit Tests"
+  short_description: "Add focused tests for Archipelago behavior"
+  default_prompt: "Use $psk-unit-tests to add focused unit coverage for this change."

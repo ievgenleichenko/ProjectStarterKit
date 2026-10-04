@@ -1,0 +1,4 @@
+interface:
+  display_name: "Refactor"
+  short_description: "Customize a repository refactor workflow"
+  default_prompt: "Use $psk-refactor to refactor, clean, re-organize the code."
