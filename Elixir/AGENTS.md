@@ -17,6 +17,26 @@
   Do not invent fixed performance promises without representative production
   evidence.
 
+  ## Temporary processes
+
+- Never leave task-started development servers, watchers, headless browsers, or
+  other temporary background processes running after the task ends. Stop them
+  when they are no longer needed, including when a task fails or is cancelled.
+  Keep them running only when the user explicitly asks; leaving a preview link
+  does not count as permission.
+- Verify that each process and its child watchers have actually exited before
+  reporting completion. Sending an interrupt is not sufficient if the process
+  remains running or enters an interactive prompt.
+- Track and clean up only processes started for the task. Do not stop
+  pre-existing user processes.
+
+## Function documentation
+
+- Every public function must have a brief documentation comment describing what
+  it does, which parameters it accepts, and which value or values it returns.
+  Use `@doc` for Elixir functions and the appropriate documentation-comment
+  format for other languages.
+
 ## Phoenix / Elixir
 
 These rules apply to the Phoenix application.
