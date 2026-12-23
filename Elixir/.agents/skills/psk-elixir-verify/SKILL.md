@@ -9,7 +9,7 @@ Use `git status --short`, `git diff` and `git diff --cached`. Include new files 
 
 ## 2. Review conventions and contracts
 
-Trace changed routes and events through plugs or live sessions, scope checks, contexts and queries. Check function-clause order, changeset errors, transaction rollback and whether callers handle each return shape. Inspect list paths for unbounded loads and per-row queries. For LiveView check design-system controls, form assigns and stable DOM IDs. For JSON endpoints check status, keys and error bodies against clients.
+Trace changed routes and events through plugs or live sessions, scope checks, contexts and queries. Verify that private context calls pass scope last. Check function-clause order, changeset errors, transaction rollback and whether callers handle each return shape. Inspect list paths for unbounded loads and per-row queries. For LiveView check new controls against the design system, form assigns and stable DOM IDs. For JSON endpoints check status, keys and error bodies against clients.
 
 ## 3. Audit logging
 
@@ -27,13 +27,13 @@ Review the resulting diff. Keep public docs and specs consistent with return val
 
 ## 6. Build, lint and repair
 
-- Run `mix format --check-formatted`, `mix compile --warnings-as-errors` and `mix precommit`. Resolve every failure. Keep unrelated edits intact.
+- Run `mix format --check-formatted`, `mix compile --warnings-as-errors` and `mix precommit`. Fix every failure caused by the current change. Report unrelated pre-existing failures without changing them. Keep unrelated edits intact.
 - Run `mix assets.build` for changes to frontend assets. Verify generated routes and rendered templates for changed UI.
-- Record the file, line and diagnostic. Resolve root compilation failures before warnings and lint findings. Fix regressions in scope, including affected callers. Keep unrelated findings separate. Rerun failed steps and any downstream tasks the alias skipped.
+- Record the file, line and diagnostic. Resolve root compilation failures before warnings and lint findings. Include affected callers when fixing regressions. Rerun failed steps and any downstream tasks the alias skipped.
 
 ## 7. Exercise behavior
 
-Run focused cases with `mix test path/to/file_test.exs:LINE` and the owning suite with `mix test` unless already covered. For failures read the assertion and implementation, reproduce with the reported seed, repair the cause and rerun the suite. Avoid timing sleeps or weakened assertions.
+Run focused cases with `mix test path/to/file_test.exs:LINE` and the owning suite with `mix test` unless already covered. For regressions read the assertion and implementation, reproduce with the reported seed, repair the cause and rerun the suite. Avoid timing sleeps or weakened assertions.
 
 For changed authorization test a second owner and denied writes. For migrations exercise existing data, constraints and reversible rollback on a disposable database. For LiveView exercise validation and submit. For APIs verify the response contract. Check workers for termination and test isolation when affected.
 

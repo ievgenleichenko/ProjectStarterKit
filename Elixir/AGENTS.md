@@ -4,7 +4,7 @@ Use Phoenix 1.8, Ecto and ExUnit. Keep business logic in contexts and enforce au
 
 ## Project guidelines
 
-- Define `mix precommit` to compile with warnings as errors, check unused dependencies, format and test. Run it after every coding task and fix all failures.
+- Define `mix precommit` to compile with warnings as errors, check unused dependencies, format and test. Run it after every coding task and review the results. Fix every failure caused by the current change. Report unrelated pre-existing failures without changing them.
 - Use `Req` for HTTP requests. Avoid `:httpoison`, `:tesla` and `:httpc`.
 
 ### Phoenix v1.8 guidelines
@@ -18,8 +18,8 @@ Use Phoenix 1.8, Ecto and ExUnit. Keep business logic in contexts and enforce au
 
 ### Design system
 
-- Build all product UI with the design system. Define shared controls, variants and semantic tokens in the component library. Import them through the web module.
-- Never use generated `CoreComponents` controls such as `<.input>` or `<.button>` for product UI. The generated `<.icon>` helper is allowed. Use Phoenix’s `<.form>` and `<.inputs_for>` for form structure and the design system for the controls inside them.
+- Define shared controls, variants and semantic tokens in the component library. Import them through the web module.
+- For new product UI, prefer shared design-system controls and avoid generated `CoreComponents` inputs and buttons. Leave existing controls in place unless the task calls for changing them. The generated `<.icon>` helper is allowed. Use Phoenix’s `<.form>` and `<.inputs_for>` for form structure and the design system for the controls inside them.
 - If a component or variant is missing, add it to the project’s shared UI library using its tokens and accessibility conventions. Document each variant in the component catalog.
 
 ### JS and CSS guidelines
@@ -27,18 +27,18 @@ Use Phoenix 1.8, Ecto and ExUnit. Keep business logic in contexts and enforce au
 - **Use Tailwind CSS classes and custom CSS rules** to create polished, responsive, and visually stunning interfaces.
 - Tailwindcss v4 **no longer needs a tailwind.config.js** and uses a new import syntax in `app.css`:
 
-      @import "tailwindcss" source(none);
+      @import "tailwindcss";
       @source "../css";
       @source "../js";
       @source "../../lib/my_app_web";
 
-- **Always use and maintain this import syntax** in the app.css file for projects generated with `phx.new`
+- Keep automatic source detection enabled alongside these explicit source paths in `assets/css/app.css`.
 - **Never** use `@apply` when writing raw css
 - Keep shared styling in the design system. Use existing variants before adding custom classes in a page template.
 - Out of the box **only the app.js and app.css bundles are supported**
   - You cannot reference an external vendor'd script `src` or link `href` in the layouts
   - You must import the vendor deps into app.js and app.css to use them
-  - **Never write inline <script>custom js</script> tags within templates**
+  - Keep the early theme initialization script in the root layout so the theme is applied before first paint. Put other JavaScript in the app bundle or compiled colocated hooks.
 
 ### UI/UX & design guidelines
 
@@ -86,7 +86,7 @@ Use Phoenix 1.8, Ecto and ExUnit. Keep business logic in contexts and enforce au
 - Don't use `String.to_atom/1` on user input (memory leak risk)
 - Predicate function names should not start with `is_` and should end in a question mark. Names like `is_thing` should be reserved for guards
 - Elixir's builtin OTP primitives like `DynamicSupervisor` and `Registry`, require names in the child spec, such as `{DynamicSupervisor, name: MyApp.MyDynamicSup}`, then you can use `DynamicSupervisor.start_child(MyApp.MyDynamicSup, child_spec)`
-- Use `Task.async_stream(collection, callback, options)` for concurrent enumeration with back-pressure. The majority of times you will want to pass `timeout: :infinity` as option
+- Use `Task.async_stream(collection, callback, options)` for concurrent enumeration with back-pressure. Choose an explicit timeout appropriate to each operation.
 
 ## Mix guidelines
 
@@ -130,7 +130,7 @@ Use Phoenix 1.8, Ecto and ExUnit. Keep business logic in contexts and enforce au
 - **Always** preload Ecto associations in queries when they'll be accessed in templates, ie a message that needs to reference the `message.user.email`
 - Remember `import Ecto.Query` and other supporting modules when you write `seeds.exs`
 - `Ecto.Schema` fields always use the `:string` type, even for `:text`, columns, ie: `field :name, :string`
-- `Ecto.Changeset.validate_number/2` **DOES NOT SUPPORT the `:allow_nil` option**. By default, Ecto validations only run if a change for the given field exists and the change value is not nil, so such as option is never needed
+- `Ecto.Changeset.validate_number/3` **DOES NOT SUPPORT the `:allow_nil` option**. By default, Ecto validations only run if a change for the given field exists and the change value is not nil, so such as option is never needed
 - You **must** use `Ecto.Changeset.get_field(changeset, :field)` to access changeset fields
 - Fields which are set programmatically, such as `user_id`, must not be listed in `cast` calls or similar for security purposes. Instead they must be explicitly set when creating the struct
 - **Always** invoke `mix ecto.gen.migration migration_name_using_underscores` when generating migration files, so the correct timestamp and conventions are applied
@@ -224,10 +224,10 @@ Use Phoenix 1.8, Ecto and ExUnit. Keep business logic in contexts and enforce au
 
 ### LiveView streams
 
-- **Always** use LiveView streams for collections for assigning regular lists to avoid memory ballooning and runtime termination with the following operations:
+- Use LiveView streams for growing collections. Small, bounded collections may use regular list assigns.
   - basic append of N items - `stream(socket, :messages, [new_msg])`
   - resetting stream with new items - `stream(socket, :messages, [new_msg], reset: true)` (e.g. for filtering items)
-  - prepend to stream - `stream(socket, :messages, [new_msg], at: -1)`
+  - prepend to stream - `stream(socket, :messages, [new_msg], at: 0)`
   - deleting items - `stream_delete(socket, :messages, msg)`
 
 - When using the `stream/3` interfaces in the LiveView, the LiveView template must 1) always set `phx-update="stream"` on the parent element, with a DOM id on the parent element like `id="messages"` and 2) consume the `@streams.stream_name` collection and use the id as the DOM id for each child. For a call like `stream(socket, :messages, [new_msg])` in the LiveView, the template would be:
@@ -242,7 +242,7 @@ Use Phoenix 1.8, Ecto and ExUnit. Keep business logic in contexts and enforce au
 
       def handle_event("filter", %{"filter" => filter}, socket) do
         # re-fetch the messages based on the filter
-        messages = list_messages(filter)
+        messages = Chat.list_messages(filter, socket.assigns.current_scope)
 
         {:noreply,
          socket
@@ -266,8 +266,9 @@ Use Phoenix 1.8, Ecto and ExUnit. Keep business logic in contexts and enforce au
   along with the updated assign:
 
       def handle_event("edit_message", %{"message_id" => message_id}, socket) do
-        message = Chat.get_message!(message_id)
-        edit_form = to_form(Chat.change_message(message, %{content: message.content}))
+        scope = socket.assigns.current_scope
+        message = Chat.get_message!(message_id, scope)
+        edit_form = to_form(Chat.change_message(message, %{content: message.content}, scope))
 
         # re-insert message so @editing_message_id toggle logic takes effect for that stream item
         {:noreply,
@@ -303,9 +304,8 @@ and 2) external `phx-hook` annotations where JavaScript object literals are defi
 
 #### Inline colocated js hooks
 
-**Never** write raw embedded `<script>` tags in heex as they are incompatible with LiveView.
-Instead, **always use a colocated js hook script tag (`:type={Phoenix.LiveView.ColocatedHook}`)
-when writing scripts inside the template**:
+Keep the pre-paint theme script in the root layout. In LiveView templates, use
+`:type={Phoenix.LiveView.ColocatedHook}` for colocated scripts and avoid raw script tags.
 
     <%!-- Example design-system field that forwards id and phx-hook to the input --%>
     <.text_field field={@form[:phone_number]} label="Phone number" id="user-phone-number" phx-hook=".PhoneNumber" />
@@ -440,8 +440,8 @@ Pass the assigned form to `<.form>` and give it a unique DOM ID. The example use
 
 ### Contexts and authorization
 
-- Pass the authenticated scope first to context functions that access private data. Constrain queries by the authorized owner. Derive ownership from the verified scope.
-- Keep JSON-only endpoints free of HTML presentation code. Namespace JSON controllers under the API and mirror their structure in tests.
+- Require an authenticated scope for every context function that accesses private data. Always put `scope` last in function definitions and calls, after any options. Constrain queries by the authorized owner. Derive ownership from the verified scope.
+- Keep JSON-only endpoints free of HTML presentation code. Group controllers and related JSON presentation modules by domain under `lib/my_app_web/controllers/<domain>/`. Match module namespaces to directories and mirror both under `test/my_app_web/controllers/<domain>/`. Keep only shared modules at the parent level.
 
 ### Workflow
 

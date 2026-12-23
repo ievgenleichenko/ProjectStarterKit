@@ -18,7 +18,7 @@ Preserve distinctions between browser redirects, LiveView navigation and JSON er
 
 ## 3. Authorize the resource
 
-Pass the verified scope as the first context argument. Constrain the lookup by the authorized parent and resource ID together. For nested writes, confirm every supplied child belongs to that parent. Derive ownership fields from the scope. Inspect counts, exports, cached results and PubSub topics for the same boundary.
+Always pass the verified scope as the last argument, as in `Projects.update_project(project, attrs, scope)`. Constrain the lookup by the authorized parent and resource ID together. For nested writes, confirm every supplied child belongs to that parent. Derive ownership fields from the scope. Inspect counts, exports, cached results and PubSub topics for the same boundary.
 
 For apps with membership switching, trace how the server validates the requested destination, replaces scope and handles old subscriptions or outstanding requests. Test the actual switch and revocation contract.
 

@@ -41,7 +41,7 @@ Test cross-owner access with a second scoped fixture. Reload persisted state aft
 ## Fixtures and factory data
 
 - Define one fixture module per context in `test/support/fixtures/`. Create valid records through context functions.
-- Scope private context calls with a valid `scope`.
+- Pass a valid `scope` as the last argument in every private context call.
 
 After writing tests, run them:
 

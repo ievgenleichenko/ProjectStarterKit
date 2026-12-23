@@ -11,7 +11,7 @@ Map initial HTTP render, connected mount, URL patches and reconnect. Use handle_
 
 ## 2. Compose with the design system
 
-Use design-system fields, buttons, typography and layout primitives. Never use generated CoreComponents controls for product UI. Use `<.icon>`, `<.form>` and `<.inputs_for>` for icons and form structure.
+Use design-system fields, buttons, typography and layout primitives. For new product UI, prefer shared design-system controls and avoid generated `CoreComponents` inputs and buttons. Leave existing controls in place unless the task calls for changing them. Use `<.icon>`, `<.form>` and `<.inputs_for>` for icons and form structure.
 
 When a variant is missing, extend the shared component library. Preserve field names, errors, label associations, stable IDs, disabled states and forwarding of event and accessibility attributes. Update the component catalog. Use a stateful LiveComponent only when independent lifecycle or event ownership warrants it.
 
@@ -24,6 +24,7 @@ When a variant is missing, extend the shared component library. Preserve field n
 
 ## 4. Bound collections and external work
 
+- Use LiveView streams for growing collections. Small, bounded collections may use regular list assigns.
 - Pair `phx-update="stream"` with a stable container ID and generated child IDs. Reset when filters change. Maintain counts separately. Reinsert a row when a changed assign affects its rendering.
 - For late task results validate the current resource and filter before applying updates. Ignore stale messages from the previous subscription.
 - Set upload limits and permitted types. Handle progress, cancellation and invalid entries. Consume completed files only after validation. Define cleanup for storage success followed by database failure.
