@@ -1,42 +1,57 @@
 ---
 name: psk-refactor
-description: "Safely refactor code by anchoring changes with tests before and after."
+description: "Plan and execute behavior-preserving refactors of Elixir modules, Phoenix contexts, Ecto queries and their callers. Use for structural changes requiring an approved plan and before-and-after tests."
 ---
 
-Refactor the requested target using this protocol.
+# Refactor Elixir code
+
+Use this workflow for structural changes. For readability cleanup confined to a recent diff, use `psk-code-simplifier` directly.
 
 ## Phase 1 — Understand
 
-Before proposing anything:
+Before proposing changes, read the applicable project instructions and inspect the working tree. Identify existing edits to preserve.
 
-- Read every affected file in full — don't skim.
-- Grep for all callers and consumers of the code being changed so you know the blast radius.
-- Build a mental map: what does this code currently do, what's wrong with it, and what must remain unchanged after the refactor.
+- Read every affected source and test file in full. Trace the public entry points through their implementations and back to all callers.
+- Search for aliases, imports, function captures and indirect consumers such as router actions, LiveView events, callbacks, jobs and configured modules. Check external consumers before treating an exported function with no local callers as unused.
+- Describe the concrete problem and the behavior that must survive. Include function names and arities, argument order, return tuples, errors, authorization and observable side effects where relevant.
+- Map each important behavior to an existing test or a gap in coverage. Run focused ExUnit cases with `mix test path/to/file_test.exs:LINE`.
 
-## Phase 2 — Plan
+## Phase 2 — Plan and get approval
 
-Write a refactoring plan and present it to the user before touching any code. Wait for explicit approval.
+Present a plan before editing source or tests. Include the following details.
 
-A good plan answers:
+- **What changes** — List each affected file and the modules or functions to add, move, rename or remove. Identify callers that need updating.
+- **Why** — Explain the benefit in terms of the current code. For example, moving a repeated ownership check into a scoped context query removes three places where the checks can diverge.
+- **Risk** — Identify contracts that could change, including access control, database work, concurrency and failure behavior. Separate any requested behavior change from the structural work.
+- **Tests** — List the baseline checks, missing cases to add before implementation and final verification steps.
 
-- What changes — list each file and the specific types/functions being added, moved, renamed, or deleted.
-- Why — be concrete. "Removes the same nil-check duplicated in 4 call sites" is useful. "Cleaner" is not.
-- Risk — which callers need updating, whether any observable behavior changes, whether thread-safety or access control is affected.
-- Tests — does existing test coverage touch this code? Will the refactor invalidate any tests? Are new tests needed?
-Do not begin Phase 3 until the user approves.
+Wait for explicit approval of the plan before Phase 3. If the user already approved the same plan, proceed without asking again. For a plan-only request, end here. If new evidence requires a material change to the approved scope or public contract, explain the impact and get approval for that change before implementing it.
 
 ## Phase 3 — Execute
 
-Apply changes in dependency order (dependents after their dependencies). Apply all the Code Style rules and Code principles from AGENTS.md in full.
+### Establish the baseline
 
-### Architecture
+Run the focused tests against the original implementation and record results, including any existing failures. Use `psk-unit-tests` to cover missing observable behavior before moving code. Confirm the new tests pass against the original implementation. If a test exposes a bug, report it separately and clarify the intended behavior before changing that path.
 
-- Contexts should handle business logic and data access, not presentation.
-- UI layer should stay thin and delegate logic to context modules.
+For example, before consolidating record lookups, check the outcomes for an authorized record, a missing ID and another owner's record. For writes, verify that denied requests leave persisted data unchanged.
 
-## Phase 4 — Verify
+### Refactor in dependency order
 
-Self-review the changes: ask yourself "Would senior developer approve this code?" If not, iterate until it meets that standard.
-If the refactored code had no unit tests, or if the refactor changed behavior, invoke the `$psk-unit-tests`skill to add coverage before considering the task done.
-Invoke `$psk-verify` skill to validate your work.
-Report: what changed, test outcome, and any follow-up work the refactor surfaced.
+Apply the Phoenix and Elixir rules. Make one coherent change at a time, update its callers and rerun the relevant tests before moving on. Keep unrelated cleanup out of the diff.
+
+- **Phoenix** — Keep business decisions and data access in contexts. Let controllers and LiveViews handle transport, interaction and presentation. Preserve response status, JSON shape, redirects and user-visible errors.
+- **Ecto** — Preserve scope filters, preloads, ordering, pagination and transaction boundaries. Compare query counts on representative data when moving database work. Keep notifications and jobs on the correct side of commit.
+- **Elixir and OTP** — Preserve clause precedence, tagged error tuples, exception behavior, process ownership, supervision and message order. Check that changing an eager or lazy pipeline preserves when side effects occur.
+
+Search again for references to moved or deleted code. Update affected documentation and specs. Retire obsolete paths only after accounting for their consumers.
+
+## Phase 4 — Verify and report
+
+1. Review the final diff against the approved plan. Trace both successful and failing paths through the updated callers. Check for accidental API changes, weakened assertions and unrelated edits.
+2. Rerun the baseline cases and compare outcomes. Investigate any difference before accepting it. Repair regressions without changing tests merely to match the new implementation.
+3. Run `psk-elixir-verify` for simplification, comment review, compilation, formatting, lint and the relevant suite. It invokes `psk-code-simplifier`. Reuse checks on unchanged code and repeat affected tests after any further edits.
+4. Report what changed and why, which contracts were preserved, before-and-after results, blocked checks and any remaining risks or follow-up work. Distinguish known baseline failures from new regressions.
+
+## Task Completion
+
+- When everything is ready, ask yourself **"Would a senior Elixir engineer approve this?"** If not, iterate until the code meets that standard.

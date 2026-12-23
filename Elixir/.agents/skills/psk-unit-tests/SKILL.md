@@ -1,6 +1,6 @@
 ---
 name: psk-unit-tests
-description: "Write or update unit tests for the specified code. Use to add test coverage for any testable contexts, schemas, or modules."
+description: "Write ExUnit coverage for Elixir contexts, changesets, plugs and OTP modules."
 ---
 
 Write unit tests for the specified target: context module, schema, plug, or utility.
@@ -8,14 +8,14 @@ Write unit tests for the specified target: context module, schema, plug, or util
 ## Framework and setup
 
 - Use ExUnit.
-- Use `<Project_name>.DataCase` for tests that need DB access.
-- Use `<Project_name>.ConnCase` for plug tests.
+- Use `MyApp.DataCase` for tests that need DB access.
+- Use `MyAppWeb.ConnCase` for plug tests.
 - Use plain `ExUnit.Case` for pure unit logic with no DB or web dependencies.
 
 ## Test location and structure
 
 - Place tests in `test/` mirroring the `lib/` source hierarchy.
-- Put factories and fixtures in `test/support/`; prefer existing helpers in `test/support/fixtures/`.
+- Put factories and fixtures in `test/support/`.
 - Use Arrange-Act-Assert.
 - Each test should verify one behavior or use case.
 - Use `async: true` unless the test modifies global state or requires sequential DB access.
@@ -23,6 +23,7 @@ Write unit tests for the specified target: context module, schema, plug, or util
 ## What to test
 
 Test context functions, schema changesets, plugs, helpers, and utility modules. Avoid testing UI templates directly.
+Test cross-owner access with a second scoped fixture. Reload persisted state after denied writes. Exercise unique constraints against the database. Use start_supervised! and assert_receive for workers, granting sandbox access when necessary.
 
 ## Naming
 
@@ -32,15 +33,15 @@ Test context functions, schema changesets, plugs, helpers, and utility modules. 
 
 ## Mocks and stubs
 
-- Prefer `Mox` for external dependencies.
+- Use `Mox` for external service behaviours.
 - Define mock modules in `test/support/mocks.ex` and declare them with `Mox.defmock/2`.
 - Use `expect/3` and `verify_on_exit!/1` in tests that call mocked functions.
 - For HTTP calls through `Req`, use `Req.Test` stubs rather than real network calls.
 
 ## Fixtures and factory data
 
-- Use existing fixture helpers in `test/support/fixtures/`; add new helpers there when testing a new schema.
-- Always scope context calls with a valid `scope`.
+- Define one fixture module per context in `test/support/fixtures/`. Create valid records through context functions.
+- Scope private context calls with a valid `scope`.
 
 After writing tests, run them:
 

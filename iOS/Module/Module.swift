@@ -1,18 +1,10 @@
-//
-//  Module.swift
-//
-//  Created by Евгений
-//
-
-import Foundation
-
-struct Module<PresenterType, InterfaceType> {
+struct Module<View, ViewModel> {
     
-    private(set) var presenter: PresenterType
-    private(set) var interface: InterfaceType
+    let view: View
+    let viewModel: ViewModel
     
-    init(presenter: PresenterType, interface: InterfaceType) {
-        self.presenter = presenter
-        self.interface = interface
+    init(view: View, viewModel: ViewModel) {
+        self.view = view
+        self.viewModel = viewModel
     }
 }

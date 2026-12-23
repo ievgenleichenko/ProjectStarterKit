@@ -1,4 +1,0 @@
-interface:
-  display_name: "Verify"
-  short_description: "Customize a repository verification workflow"
-  default_prompt: "Use $psk-verify before marking the task completed to make sure that affected code compiles, passes unit tests and conforms to project's code practices."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Verify Elixir"
+  short_description: "Verify Phoenix changes with Mix"
+  default_prompt: "Use $psk-elixir-verify before marking the task completed to make sure that affected code compiles, passes unit tests and conforms to project's code practices."
